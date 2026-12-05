@@ -31,6 +31,10 @@
   .usps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
   .usp{background:var(--paper2);border-left:4px solid var(--green);border-radius:6px;padding:14px 16px;font-size:15px}
   .usp b{display:block;margin-bottom:4px}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:20px 0}
+  .shots figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .shots img{width:100%;display:block}
+  .shots figcaption{font-size:13px;color:#7a6f5d;padding:9px 12px;line-height:1.45}
   .tech{font-size:15px;color:#57503F}
   .tech code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:.9em}
   .future{margin-top:44px;border:1.5px dashed var(--line);border-radius:8px;padding:18px 22px;color:#7a6f5d;font-size:15px}
@@ -64,6 +68,22 @@
   <div class="step"><span class="n">02</span><b>Факты</b>Опросный лист: название, категория, цена и характеристики «поле — значение». Пустые строки подсвечиваются.</div>
   <div class="step"><span class="n">03</span><b>Черновик</b>Описание собирается из фактов: каждая фраза опирается на заполненное поле. Рядом — карта покрытия фактов.</div>
   <div class="step"><span class="n">04</span><b>Проверка</b>Чек-лист качества блокирует публикацию с пропусками: «Готово» ставится только чистой карточке.</div>
+</div>
+
+<h2>Как это выглядит</h2>
+<div class="shots">
+  <figure>
+    <img src="assets/shot-facts.png" alt="Шаг «Факты»: опросный лист товара с демо-данными">
+    <figcaption>Опросный лист: название, категория, цена и характеристики. Пустые строки подсвечиваются сразу.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/shot-draft.png" alt="Шаг «Черновик»: описание из фактов и карта покрытия">
+    <figcaption>Черновик описания и карта покрытия: «учтено» стоит у каждой характеристики, попавшей в текст.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/shot-check.png" alt="Шаг «Проверка»: чек-лист качества и вердикт «Готово к публикации»">
+    <figcaption>Проверка перед публикацией: пять зелёных пунктов, экспорт в .md/.txt/.html и печать в PDF.</figcaption>
+  </figure>
 </div>
 
 <h2>Почему «без пропусков»</h2>
