@@ -250,18 +250,6 @@ input.bad,textarea.bad,select.bad{border-color:var(--err);background:#FFF6F4}
 .ai-row[hidden]{display:none!important}
 .ai-row>label{flex:1 1 190px;font-size:.82rem;display:block}
 .ai-row>label input,.ai-row>label select{width:100%;margin-top:3px}
-#aiStatus{margin-top:10px;font-size:.85rem;line-height:1.45}
-#aiStatus.err{color:var(--err);font-weight:600}
-#aiStatus.ok{color:var(--stamp-green);font-weight:600}
-#aiVariantBox{margin-top:12px;border:1.5px dashed var(--line-strong);border-radius:3px;padding:12px 14px;background:#fff}
-#aiVariantBox h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
-#aiVariantInner .v-title{font-weight:bold;margin-bottom:6px}
-#aiVariantInner .v-desc{line-height:1.55}
-#aiVariantInner ul{margin:10px 0 0 18px}
-#aiVariantInner li{margin-bottom:3px}
-#exportFormat{padding:9px 10px;border:1.5px solid var(--line-strong);border-radius:3px;background:#fff;font-size:.92rem}
-#btnVariantDrop{width:auto;flex:0 0 auto;padding:9px 16px}
-#aiVariantBox .hint{margin:4px 0 10px}
 
 /* ---------- тосты ---------- */
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:50;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
@@ -763,7 +751,6 @@ document.addEventListener("click", function(e){
 $("btnNew").addEventListener("click", function(){
   state.draft = newDraft();
   aiHideVariant();
-  aiStatus("", "");
   renderFacts();
   renderPhoto();
   go("s-photo");
