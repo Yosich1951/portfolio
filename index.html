@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор карточек товара — интерактивное демо | Виктор Искалин</title>
+<meta name="description" content="Веб-инструмент для владельцев интернет-магазинов: карточка товара без пропусков характеристик — фото и факты, черновик описания, проверка перед публикацией. Живое демо в браузере.">
+<style>
+  :root{--ink:#1C1A17;--paper:#FAF8F4;--paper2:#F0EAE0;--accent:#B23713;--green:#3E6B34;--line:#D8CDB8}
+  *{box-sizing:border-box}
+  body{font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink);margin:0;line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+  header{border-bottom:2px solid var(--ink);padding:28px 0 20px;display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+  .brand{font-family:ui-monospace,monospace;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#7a6f5d}
+  .brand b{color:var(--ink)}
+  h1{font-size:clamp(30px,5vw,44px);margin:36px 0 10px;line-height:1.15}
+  .tagline{font-size:19px;color:#57503F;max-width:640px}
+  .cta{margin:26px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;font-family:ui-monospace,monospace;font-size:.95rem;text-decoration:none;
+       padding:13px 22px;border-radius:4px;border:1.5px solid var(--ink);transition:transform .1s}
+  .btn:active{transform:translateY(2px)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:4px 4px 0 rgba(28,26,23,.25)}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .note{font-size:14px;color:#7a6f5d;margin-top:10px}
+  h2{font-size:26px;margin:52px 0 14px;border-bottom:2px solid var(--line);padding-bottom:6px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0}
+  .step{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+  .step .n{font-family:ui-monospace,monospace;color:var(--accent);font-weight:bold}
+  .step b{display:block;margin:4px 0}
+  .step p{margin:0;font-size:15px;color:#57503F}
+  .usps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+  .usp{background:var(--paper2);border-left:4px solid var(--green);border-radius:6px;padding:14px 16px;font-size:15px}
+  .usp b{display:block;margin-bottom:4px}
+  .tech{font-size:15px;color:#57503F}
+  .tech code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:.9em}
+  .future{margin-top:44px;border:1.5px dashed var(--line);border-radius:8px;padding:18px 22px;color:#7a6f5d;font-size:15px}
+  .future b{color:var(--ink)}
+  footer{margin-top:56px;border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px;color:#7a6f5d;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:var(--accent)}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand"><b>ВИКТОР ИСКАЛИН</b> · разработка веб-инструментов</div>
+  <div class="brand">2026</div>
+</header>
+
+<h1>Генератор карточек товара</h1>
+<p class="tagline">Веб-инструмент для владельцев интернет-магазинов: карточка товара <b>без пропусков
+характеристик</b> — фото и факты, черновик описания, блокирующая проверка перед публикацией.</p>
+
+<div class="cta">
+  <a class="btn primary" href="demo/index.html">▶ Открыть живое демо</a>
+  <a class="btn ghost" href="#how">Как это работает</a>
+</div>
+<p class="note">Демо работает прямо в браузере, офлайн: данные не отправляются на сервер. Полная версия с ИИ-генерацией текста — через Telegram-бота (ссылка по запросу).</p>
+
+<h2 id="how">Как это работает</h2>
+<div class="steps">
+  <div class="step"><span class="n">01</span><b>Фото</b>Загрузите снимок товара — покупатель увидит его в карточке, а вы сверите характеристики.</div>
+  <div class="step"><span class="n">02</span><b>Факты</b>Опросный лист: название, категория, цена и характеристики «поле — значение». Пустые строки подсвечиваются.</div>
+  <div class="step"><span class="n">03</span><b>Черновик</b>Описание собирается из фактов: каждая фраза опирается на заполненное поле. Рядом — карта покрытия фактов.</div>
+  <div class="step"><span class="n">04</span><b>Проверка</b>Чек-лист качества блокирует публикацию с пропусками: «Готово» ставится только чистой карточке.</div>
+</div>
+
+<h2>Почему «без пропусков»</h2>
+<div class="usps">
+  <div class="usp"><b>Дисциплина фактов</b>Ни один сервис на рынке не заставляет продавца зафиксировать полный набор характеристик — здесь это центральная механика: незаполненное видно сразу.</div>
+  <div class="usp"><b>Данные не покидают браузер</b>Демо работает офлайн: фото и факты никуда не отправляются. Полная версия отправляет факты только выбранному вами ИИ-провайдеру.</div>
+  <div class="usp"><b>Честный ИИ</b>ИИ-вариант текста показывается отдельно и только как результат реальной генерации. Ошибка сети — и интерфейс честно говорит об этом, а не подсовывает выдумку.</div>
+  <div class="usp"><b>Экспорт в три формата</b>Markdown для правок, чистый текст для полей магазина, HTML-карточка с фото — готовая страница для клиента. Плюс печать в PDF.</div>
+</div>
+
+<h2>Под капотом</h2>
+<p class="tech">Один HTML-файл, без зависимостей и сборки — открывается двойным кликом. Шаблонный движок описаний,
+интерфейсная логика на ванильном JavaScript, экспорт в Markdown/TXT/HTML, печать через системный диалог.
+ИИ-движок подключается опционально: локальная модель (Ollama), GLM или Claude — с честным откатом
+на шаблон при любой ошибке. Автотесты логики: <code>node --test</code>, 23 проверки.</p>
+
+<div class="future">
+  <b>Это первый проект портфолио.</b> Раздел «Все проекты» — в работе: витрина Титан-Оптима,
+  проект «Музыка молекул» (ИК-спектры → музыка), Telegram-боты. Если вам нужен такой инструмент
+  для своего магазина — напишите: соберу версию под ваш ассортимент.
+</div>
+
+<footer>
+  <div>© 2026 Виктор Искалин</div>
+  <div><a href="https://github.com/Yosich1951">GitHub</a> · <a href="https://yosich1951.github.io/titan-showcase/">Титан-Оптима</a></div>
+</footer>
+
+</div>
+</body>
+</html>

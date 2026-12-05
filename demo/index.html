@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1E7">
+<title>Генератор карточек товара — прототип</title>
+<style>
+/* ============================================================
+   ДИЗАЙН-СИСТЕМА «ТЕХПАСПОРТ ТОВАРА»
+   Бумага + чернила + штампы. Без внешних зависимостей: работает офлайн.
+   ============================================================ */
+:root{
+  --paper:#F6F1E7;        /* фон-бумага */
+  --paper-2:#EFE7D7;      /* тонированная бумага */
+  --ink:#1C1A17;          /* чернила */
+  --ink-soft:#57503F;     /* выцветшие чернила */
+  --line:#D8CDB8;         /* линии бланка */
+  --line-strong:#B9AC8F;
+  --accent:#D9481C;       /* киноварь (ценник) */
+  --accent-dark:#B23713;
+  --stamp-green:#2E6B3F;  /* штамп «готово» */
+  --err:#B3261E;
+  --warn:#8A6D1A;
+  --ok:#2E6B3F;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"Cascadia Mono","JetBrains Mono","PT Mono",Consolas,"Courier New",monospace;
+  --sans:-apple-system,"Segoe UI","PT Sans","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  min-height:100vh;
+  /* лёгкая бумажная фактура: тонкая сетка */
+  background-image:
+    linear-gradient(rgba(28,26,23,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28,26,23,.028) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+::selection{background:var(--accent);color:#fff}
+
+/* ---------- каркас страницы ---------- */
+.wrap{max-width:880px;margin:0 auto;padding:16px 16px 96px}
+header.top{
+  display:flex;align-items:baseline;justify-content:space-between;
+  gap:12px;padding:14px 2px 10px;border-bottom:2px solid var(--ink);
+  flex-wrap:wrap;
+}
+.brand{font-family:var(--serif);font-weight:700;font-size:1.25rem;letter-spacing:.01em}
+.brand .no{font-family:var(--mono);font-size:.7rem;color:var(--ink-soft);display:block;letter-spacing:.14em;text-transform:uppercase}
+.demo-banner{
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent-dark);border:1.5px dashed var(--accent);padding:3px 8px;border-radius:3px;
+  white-space:nowrap;
+}
+
+/* ---------- степпер ---------- */
+.stepper{
+  display:flex;gap:6px;list-style:none;margin:14px 0 20px;
+  overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;
+}
+.stepper li{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;
+  color:var(--ink-soft);border:1.5px solid var(--line-strong);
+  padding:6px 10px;border-radius:3px;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;cursor:default;
+  transition:color .15s,border-color .15s;
+}
+.stepper li .n{font-weight:700}
+.stepper li.active{color:var(--ink);border-color:var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.stepper li.done{color:var(--stamp-green);border-color:var(--stamp-green)}
+.stepper li.done .n{color:var(--stamp-green)}
+.stepper li.clickable{cursor:pointer}
+
+/* ---------- экраны ---------- */
+.screen{display:none;animation:reveal .28s ease both}
+.screen.on{display:block}
+@keyframes reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.sheet{
+  background:#FFFDF7;border:1.5px solid var(--ink);border-radius:4px;
+  box-shadow:4px 4px 0 rgba(28,26,23,.14);
+  padding:22px 22px 26px;margin-bottom:18px;position:relative;
+}
+.sheet::before{ /* перфорация бланка сверху */
+  content:"";position:absolute;left:14px;right:14px;top:6px;height:0;
+  border-top:1.5px dashed var(--line-strong);
+}
+.sheet-title{
+  font-family:var(--serif);font-size:1.35rem;font-weight:700;line-height:1.2;
+  margin:8px 0 4px;
+}
+.sheet-sub{color:var(--ink-soft);font-size:.9rem;margin-bottom:18px;max-width:56ch}
+.field-label{
+  display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-soft);margin:0 0 6px 2px;
+}
+.field-label b{color:var(--accent-dark)}
+
+/* ---------- поля ввода ---------- */
+input[type=text],input[type=number],select,textarea{
+  width:100%;font:inherit;font-size:1rem;color:var(--ink);
+  background:#fff;border:1.5px solid var(--line-strong);border-radius:3px;
+  padding:11px 12px;outline:none;transition:border-color .15s, box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:2px 2px 0 rgba(28,26,23,.18)}
+textarea{min-height:170px;resize:vertical;line-height:1.6}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 200px}
+.mt{margin-top:16px}
+.hint{font-size:.82rem;color:var(--ink-soft);margin-top:5px;line-height:1.45}
+.field-err{font-size:.82rem;color:var(--err);margin-top:5px;display:none}
+.field-err.on{display:block}
+input.bad,textarea.bad,select.bad{border-color:var(--err);background:#FFF6F4}
+
+/* ---------- характеристики ---------- */
+.char-row{display:flex;gap:8px;margin-bottom:8px;align-items:stretch}
+.char-row input{padding:9px 10px;font-size:.95rem}
+.char-row .k{flex:1 1 38%}
+.char-row .v{flex:1 1 46%}
+.char-row .del{
+  flex:0 0 40px;border:1.5px solid var(--line-strong);background:var(--paper-2);
+  border-radius:3px;cursor:pointer;font-size:1.05rem;color:var(--ink-soft);
+  min-height:44px;
+}
+.char-row .del:hover{border-color:var(--err);color:var(--err)}
+.char-row input.bad{border-color:var(--err)}
+.btn-ghost{
+  font:inherit;font-size:.95rem;background:none;border:1.5px dashed var(--ink-soft);
+  color:var(--ink);border-radius:3px;padding:10px 14px;cursor:pointer;width:100%;
+  min-height:44px;
+}
+.btn-ghost:hover{border-color:var(--ink);border-style:solid}
+
+/* ---------- кнопки ---------- */
+.btn{
+  font:inherit;font-size:1rem;font-weight:600;cursor:pointer;
+  border-radius:3px;padding:12px 20px;min-height:48px;
+  border:1.5px solid var(--ink);transition:transform .1s, box-shadow .1s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:3px 3px 0 var(--ink)}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn-secondary{background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--line-strong)}
+.btn-secondary:hover{background:var(--paper-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.actions .btn{flex:1 1 160px}
+.linklike{background:none;border:none;color:var(--accent-dark);cursor:pointer;font:inherit;font-size:.9rem;text-decoration:underline;padding:8px;min-height:44px}
+
+/* ---------- штампы ---------- */
+.stamp{
+  display:inline-block;font-family:var(--mono);font-weight:700;font-size:.72rem;
+  letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:3px;
+  border:2px solid currentColor;transform:rotate(-2deg);
+}
+.stamp.draft{color:var(--warn)}
+.stamp.ready{color:var(--stamp-green)}
+.stamp.demo{color:var(--accent-dark)}
+
+/* ---------- список карточек ---------- */
+.card-item{
+  display:flex;gap:14px;align-items:center;background:#FFFDF7;
+  border:1.5px solid var(--line-strong);border-radius:4px;padding:14px 16px;margin-bottom:10px;
+  cursor:pointer;transition:border-color .15s, box-shadow .15s;
+}
+.card-item:hover{border-color:var(--ink);box-shadow:3px 3px 0 rgba(28,26,23,.14)}
+.card-thumb{
+  width:56px;height:56px;flex:0 0 56px;border:1.5px solid var(--line-strong);border-radius:3px;
+  object-fit:cover;background:var(--paper-2);
+  display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:1.3rem;
+}
+.card-item h3{font-family:var(--serif);font-size:1.05rem;line-height:1.3;font-weight:700}
+.card-item .meta{font-family:var(--mono);font-size:.72rem;color:var(--ink-soft);margin-top:3px;letter-spacing:.04em}
+.card-item .right{margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+
+/* ---------- пустое состояние ---------- */
+.empty{
+  border:2px dashed var(--line-strong);border-radius:4px;padding:44px 22px;text-align:center;
+  color:var(--ink-soft);
+}
+.empty .glyph{font-size:2.4rem;display:block;margin-bottom:10px;opacity:.75}
+.empty h3{font-family:var(--serif);color:var(--ink);font-size:1.15rem;margin-bottom:6px}
+.empty p{font-size:.92rem;max-width:44ch;margin:0 auto 18px}
+
+/* ---------- фото-блок ---------- */
+.drop{
+  border:2px dashed var(--line-strong);border-radius:4px;background:#fff;
+  padding:30px 18px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;
+  min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:#FFF6F4}
+.drop .glyph{font-size:2rem}
+.drop input[type=file]{display:none}
+.photo-note{font-size:.82rem;color:var(--ink-soft);margin-top:10px;line-height:1.5}
+.photo-preview{position:relative;margin-top:14px;text-align:center}
+.photo-preview img{
+  max-width:100%;max-height:300px;border:1.5px solid var(--ink);border-radius:3px;
+  box-shadow:3px 3px 0 rgba(28,26,23,.14);
+}
+.photo-preview .remove{
+  position:absolute;top:8px;right:8px;background:var(--ink);color:#fff;border:none;
+  border-radius:3px;padding:8px 12px;cursor:pointer;font:inherit;font-size:.85rem;min-height:40px;
+}
+
+/* ---------- чек-лист проверки ---------- */
+.check{list-style:none;margin-top:6px}
+.check li{
+  display:flex;gap:12px;padding:12px 4px;border-bottom:1px dashed var(--line);
+  align-items:flex-start;font-size:.95rem;
+}
+.check li:last-child{border-bottom:none}
+.check .box{
+  flex:0 0 26px;height:26px;border:2px solid currentColor;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;
+  margin-top:1px;
+}
+.check li.ok{color:var(--ok)}
+.check li.warn{color:var(--warn)}
+.check li.err{color:var(--err)}
+.check li .txt{flex:1}
+.check li .txt b{color:var(--ink)}
+.check li .txt .why{display:block;font-size:.82rem;opacity:.85;margin-top:2px}
+.verdict{
+  margin-top:20px;border:2.5px solid currentColor;border-radius:4px;padding:14px 16px;
+  font-family:var(--mono);font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  font-size:.85rem;display:flex;align-items:center;gap:12px;
+}
+.verdict.ok{color:var(--stamp-green)}
+.verdict.fix{color:var(--err)}
+.verdict .seal{font-size:1.3rem}
+
+/* ---------- ИИ-блок (честное ограничение) ---------- */
+.ai-note{
+  border:1.5px solid var(--line-strong);border-left:5px solid var(--warn);
+  background:var(--paper-2);border-radius:3px;padding:14px 16px;margin-top:18px;
+  font-size:.88rem;line-height:1.55;
+}
+.ai-note h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--warn);margin-bottom:8px}
+.ai-note ul{margin:8px 0 0 18px}
+.ai-note li{margin-bottom:4px}
+.ai-note .dep{font-family:var(--mono);font-size:.8rem;background:#fff;border:1px solid var(--line-strong);border-radius:3px;padding:2px 6px}
+.ai-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.ai-row[hidden]{display:none!important}
+.ai-row>label{flex:1 1 190px;font-size:.82rem;display:block}
+.ai-row>label input,.ai-row>label select{width:100%;margin-top:3px}
+#aiStatus{margin-top:10px;font-size:.85rem;line-height:1.45}
+#aiStatus.err{color:var(--err);font-weight:600}
+#aiStatus.ok{color:var(--stamp-green);font-weight:600}
+#aiVariantBox{margin-top:12px;border:1.5px dashed var(--line-strong);border-radius:3px;padding:12px 14px;background:#fff}
+#aiVariantBox h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
+#aiVariantInner .v-title{font-weight:bold;margin-bottom:6px}
+#aiVariantInner .v-desc{line-height:1.55}
+#aiVariantInner ul{margin:10px 0 0 18px}
+#aiVariantInner li{margin-bottom:3px}
+#exportFormat{padding:9px 10px;border:1.5px solid var(--line-strong);border-radius:3px;background:#fff;font-size:.92rem}
+#btnVariantDrop{width:auto;flex:0 0 auto;padding:9px 16px}
+#aiVariantBox .hint{margin:4px 0 10px}
+
+/* ---------- тосты ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:50;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{
+  background:var(--ink);color:var(--paper);border-radius:4px;padding:12px 16px;font-size:.9rem;
+  box-shadow:4px 4px 0 rgba(28,26,23,.25);animation:toast-in .25s ease both;line-height:1.4;
+}
+.toast.err{background:var(--err)}
+.toast.ok{background:var(--stamp-green)}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- счётчик описания ---------- */
+.counter{font-family:var(--mono);font-size:.75rem;color:var(--ink-soft);text-align:right;margin-top:5px;letter-spacing:.05em}
+.counter b.warn{color:var(--warn)} .counter b.ok{color:var(--ok)}
+
+/* ---------- что учтено в черновике ---------- */
+.factmap{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.factmap span{
+  font-family:var(--mono);font-size:.72rem;border:1px solid var(--line-strong);
+  border-radius:3px;padding:3px 8px;color:var(--ink-soft);background:#fff;
+}
+.factmap span.missed{border-color:var(--err);color:var(--err);border-style:dashed}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ============================================================
+   МОБИЛЬНАЯ ВЕРСИЯ
+   ============================================================ */
+@media (max-width:640px){
+  .wrap{padding:12px 12px 84px}
+  .sheet{padding:16px 14px 20px;box-shadow:3px 3px 0 rgba(28,26,23,.14)}
+  .sheet-title{font-size:1.18rem}
+  .row{gap:10px}
+  .row>div{flex:1 1 100%}
+  .stepper{gap:5px;margin:10px 0 16px}
+  .stepper li{padding:6px 8px;font-size:.68rem}
+  .char-row{flex-wrap:wrap}
+  .char-row .k{flex:1 1 100%}
+  .char-row .v{flex:1 1 calc(100% - 48px)}
+  .char-row .del{flex:0 0 40px}
+  .actions{gap:10px}
+  .actions .btn{flex:1 1 100%}
+  .card-item{padding:12px}
+  .card-item .right{gap:6px}
+  header.top{align-items:flex-start;flex-direction:column;gap:8px}
+  .demo-banner{align-self:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="no">Форма КТ-1 · прототип</span>
+      Генератор карточек товара
+    </div>
+    <span class="demo-banner" id="demoBanner">Демоверсия — данные не сохраняются</span>
+  </header>
+
+  <ol class="stepper" id="stepper">
+    <li data-nav="s-catalog"><span class="n">00</span>Карточки</li>
+    <li data-nav="s-photo"><span class="n">01</span>Фото</li>
+    <li data-nav="s-facts"><span class="n">02</span>Факты</li>
+    <li data-nav="s-draft"><span class="n">03</span>Черновик</li>
+    <li data-nav="s-check"><span class="n">04</span>Проверка</li>
+  </ol>
+
+  <!-- ================= S0. КАТАЛОГ ================= -->
+  <section class="screen" id="s-catalog">
+    <div class="sheet">
+      <h2 class="sheet-title">Мои карточки</h2>
+      <p class="sheet-sub">Для владельцев интернет-магазинов: оформляйте товары без пропуска характеристик — фото и факты, черновик описания, проверка перед публикацией.</p>
+      <button class="btn btn-primary" id="btnNew" type="button">+ Новая карточка</button>
+    </div>
+
+    <div id="cardsList"></div>
+  </section>
+
+  <!-- ================= S1. ФОТО ================= -->
+  <section class="screen" id="s-photo">
+    <div class="sheet">
+      <h2 class="sheet-title">Шаг 1. Фото товара</h2>
+      <p class="sheet-sub">Фото нужно, чтобы покупатель увидел товар в карточке, а вы — сверяли характеристики при заполнении. Файл открывается только в вашем браузере и никуда не отправляется.</p>
+
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Загрузить фото товара">
+        <span class="glyph">📷</span>
+        <b>Перетащите фото или нажмите</b>
+        <span class="hint">JPG, PNG, WebP · до 5 МБ</span>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div class="field-err" id="fileErr"></div>
+
+      <div class="photo-preview" id="photoPreview" hidden>
+        <img id="photoImg" alt="Предпросмотр фото товара">
+        <button class="remove" id="photoRemove" type="button">Убрать</button>
+      </div>
+
+      <p class="photo-note">Нет фото под рукой? Можно продолжить без него — проверка это отметит как замечание. Или вставьте демонстрационное изображение (оно помечено как пример).</p>
+      <button class="linklike" id="btnDemoPhoto" type="button">Вставить демо-фото (пример)</button>
+
+      <div class="actions">
+        <button class="btn btn-secondary" data-nav="s-catalog" type="button">← К списку</button>
+        <button class="btn btn-primary" data-nav="s-facts" type="button">Далее: факты →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= S2. ФАКТЫ ================= -->
+  <section class="screen" id="s-facts">
+    <div class="sheet">
+      <h2 class="sheet-title">Шаг 2. Факты о товаре</h2>
+      <p class="sheet-sub">Записывайте только проверенные данные — они попадут в описание. Пустых характеристик быть не должно: незаполненные строки проверка не пропустит.</p>
+
+      <div class="mt">
+        <label class="field-label" for="fTitle">Название товара <b>*</b></label>
+        <input type="text" id="fTitle" placeholder="Например: Термокружка стальная 450 мл" maxlength="120">
+        <div class="field-err" id="errTitle"></div>
+      </div>
+
+      <div class="row mt">
+        <div>
+          <label class="field-label" for="fCategory">Категория <b>*</b></label>
+          <select id="fCategory">
+            <option value="">— выберите —</option>
+            <option>Посуда и кухня</option>
+            <option>Электроника</option>
+            <option>Инструменты</option>
+            <option>Одежда и обувь</option>
+            <option>Дом и сад</option>
+            <option>Красота и здоровье</option>
+            <option>Спорт</option>
+            <option>Детские товары</option>
+            <option>Другое</option>
+          </select>
+          <div class="field-err" id="errCategory"></div>
+        </div>
+        <div>
+          <label class="field-label" for="fBrand">Бренд</label>
+          <input type="text" id="fBrand" placeholder="Если есть" maxlength="60">
+        </div>
+        <div>
+          <label class="field-label" for="fPrice">Цена, ₽</label>
+          <input type="number" id="fPrice" placeholder="Например: 1290" min="0" step="1">
+          <div class="field-err" id="errPrice"></div>
+        </div>
+      </div>
+
+      <div class="mt">
+        <span class="field-label">Характеристики — поле и значение <b>*</b></span>
+        <div id="charRows"></div>
+        <div class="field-err" id="errChars"></div>
+        <button class="btn-ghost" id="btnAddChar" type="button" style="margin-top:4px">+ Добавить характеристику</button>
+        <p class="hint">Для полной карточки рекомендуем 5–8 характеристик: материал, размер, вес, комплектация, уход и т.п.</p>
+      </div>
+
+      <div class="ai-note">
+        <h4>Данные только ваши</h4>
+        В демоверсии поля не сохраняются на устройстве и не отправляются в сеть. После перезагрузки страницы бланк очистится. Кнопка ниже заполняет бланк <b>помеченными демо-данными</b> — чтобы посмотреть сценарий целиком.
+      </div>
+      <button class="linklike" id="btnDemoFacts" type="button">Заполнить примером (демо)</button>
+
+      <div class="actions">
+        <button class="btn btn-secondary" data-nav="s-photo" type="button">← Фото</button>
+        <button class="btn btn-primary" id="btnFactsNext" type="button">Далее: черновик →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= S3. ЧЕРНОВИК ================= -->
+  <section class="screen" id="s-draft">
+    <div class="sheet">
+      <h2 class="sheet-title">Шаг 3. Черновик описания</h2>
+      <p class="sheet-sub">Описание собрано из ваших фактов — каждая фраза опирается на заполненное поле. Это офлайн-режим демо; в полной версии здесь подключается ИИ-движок для «живого» текста.</p>
+
+      <div class="factmap" id="factMap"></div>
+
+      <div class="mt">
+        <label class="field-label" for="fDesc">Текст описания</label>
+        <textarea id="fDesc" placeholder="Здесь появится черновик после заполнения фактов…"></textarea>
+        <div class="counter" id="descCounter"></div>
+        <div class="field-err" id="errDesc"></div>
+      </div>
+
+      <div class="ai-note">
+        <h4>Это публичное демо</h4>
+        В демо описание собирает <b>шаблонный движок</b> — офлайн, без сети и без регистрации. В полной версии продукта доступен ИИ-движок (локальная модель или облачный API): «живой» продающий текст по вашим фактам.
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" data-nav="s-facts" type="button">← Факты</button>
+        <button class="btn btn-secondary" id="btnRegen" type="button">↻ Пересобрать из фактов</button>
+        <button class="btn btn-primary" id="btnDraftNext" type="button">Далее: проверка →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= S4. ПРОВЕРКА ================= -->
+  <section class="screen" id="s-check">
+    <div class="sheet">
+      <h2 class="sheet-title">Шаг 4. Проверка перед публикацией</h2>
+      <p class="sheet-sub">Чек-лист качества карточки. Красные пункты обязательно исправить, жёлтые — на ваше усмотрение.</p>
+
+      <ul class="check" id="checkList"></ul>
+      <div class="verdict" id="verdict"></div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" data-nav="s-draft" type="button">← Черновик</button>
+        <button class="btn btn-secondary" id="btnCopy" type="button">⧉ Скопировать описание</button>
+        <button class="btn btn-secondary" id="btnDownload" type="button">⤓ Скачать карточку</button>
+        <button class="btn btn-secondary" id="btnPrint" type="button">🖨 Печать / PDF</button>
+        <select id="exportFormat" title="Формат файла">
+          <option value="md">Markdown (.md)</option>
+          <option value="txt">Текст (.txt)</option>
+          <option value="html">HTML-карточка (.html)</option>
+        </select>
+        <button class="btn btn-primary" id="btnFinish" type="button">Готово к публикации</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script id="ai-core">
+"use strict";
+/* ============================================================
+   AI-CORE: чистые функции LLM-движка. Без DOM — поэтому они
+   тестируются в node: tests/test-ai-core.mjs
+   ============================================================ */
+var AICore = (function () {
+
+  /* Промпт из фактов карточки. Только заполненные характеристики,
+     жёсткое требование JSON и запрет выдумок. */
+  function buildCardPrompt(facts) {
+    var chars = (facts.chars || []).filter(function (r) {
+      return r && r.k && r.k.trim() && r.v && r.v.trim();
+    });
+    var lines = chars.map(function (r) { return r.k.trim() + ": " + r.v.trim(); });
+    var head = "Товар: " + facts.title.trim() +
+      (facts.brand && facts.brand.trim() ? ", бренд «" + facts.brand.trim() + "»" : "") +
+      (facts.category ? ", категория «" + facts.category + "»" : "") +
+      (facts.price && String(facts.price).trim() ? ", цена " + String(facts.price).trim() + " руб." : "") + ".";
+    var p = [];
+    p.push("Ты — копирайтер карточек товара для интернет-магазинов. Пиши по-русски, живым продающим языком. Используй ТОЛЬКО факты ниже — ничего не добавляй от себя и не выдумывай характеристики.");
+    p.push(head);
+    if (lines.length) {
+      p.push("Проверенные характеристики от продавца:\n" + lines.map(function (l) { return "- " + l; }).join("\n"));
+    }
+    p.push("Верни ответ СТРОГО одним JSON-объектом без пояснений и без markdown-обёрток, вида:\n" +
+      '{"title": "заголовок до 60 символов", "description": "описание 400-700 знаков, 2-3 абзаца", "bullets": ["короткое преимущество", "ещё одно"]}');
+    p.push("Во всех трёх полях опирайся только на перечисленные факты и цену. Не придумывай материал, размеры, свойства или гарантии.");
+    return p.join("\n\n");
+  }
+
+  function tryParse(s) {
+    try {
+      var o = JSON.parse(s);
+      return (o && typeof o === "object") ? o : null;
+    } catch (e) { return null; }
+  }
+
+  function norm(o) {
+    if (!o || typeof o.description !== "string" || !o.description.trim()) return null;
+    var bullets = Array.isArray(o.bullets)
+      ? o.bullets.filter(function (b) { return typeof b === "string" && b.trim(); })
+        .map(function (b) { return b.trim(); })
+      : [];
+    return {
+      title: typeof o.title === "string" ? o.title.trim() : "",
+      description: o.description.trim(),
+      bullets: bullets
+    };
+  }
+
+  /* Достаёт карточку из ответа модели: чистый JSON, ```json-обёртка
+     или JSON в окружении постороннего текста. Иначе — null. */
+  function parseLLMCard(text) {
+    if (!text) return null;
+    var s = String(text);
+    var fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) {
+      var inner = norm(tryParse(fence[1]));
+      if (inner) return inner;
+    }
+    var a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if (a !== -1 && b > a) {
+      var obj = norm(tryParse(s.slice(a, b + 1)));
+      if (obj) return obj;
+    }
+    return null;
+  }
+
+  /* HTML-содержимое блока «ИИ-вариант» для сравнения с шаблоном.
+     Всё экранируется — текст модели не может внедрить разметку. */
+  function buildVariantHTML(card) {
+    var out = [];
+    if (card.title && card.title.trim()) {
+      out.push('<div class="v-title">' + escHtml(card.title.trim()) + "</div>");
+    }
+    if (card.description && card.description.trim()) {
+      out.push('<div class="v-desc">' + escHtml(card.description.trim()).replace(/\n/g, "<br>") + "</div>");
+    }
+    if (card.bullets && card.bullets.length) {
+      out.push("<ul>" + card.bullets.map(function (b) { return "<li>" + escHtml(b) + "</li>"; }).join("") + "</ul>");
+    }
+    return out.join("\n");
+  }
+
+  /* Ходит ли движок в сеть. Шаблонный работает офлайн — сети не требует. */
+  function aiNeedsNetwork(engine) {
+    return engine !== "template";
+  }
+
+  /* Проверка настроек движка до отправки запроса. */
+  function validateAIConfig(engine, cfg) {
+    cfg = cfg || {};
+    if (engine === "template") return { ok: true, error: "" };
+    if (engine === "ollama") {
+      var url = (cfg.url || "").trim();
+      var model = (cfg.model || "").trim();
+      if (!/^https?:\/\//i.test(url)) return { ok: false, error: "Укажите адрес Ollama — он должен начинаться с http (обычно http://localhost:11434)" };
+      if (!model) return { ok: false, error: "Укажите модель Ollama (например, qwen2.5:7b-instruct)" };
+      return { ok: true, error: "" };
+    }
+    if (engine === "glm" || engine === "anthropic") {
+      var base = (cfg.base || "").trim();
+      if (!/^https?:\/\//i.test(base)) return { ok: false, error: "Базовый адрес провайдера должен начинаться с http(s)://" };
+      if (!(cfg.model || "").trim()) return { ok: false, error: "Укажите имя модели провайдера" };
+      if (!(cfg.key || "").trim()) return { ok: false, error: "Укажите API-ключ провайдера (он хранится только в вашем браузере)" };
+      return { ok: true, error: "" };
+    }
+    return { ok: false, error: "Неизвестный движок: " + engine };
+  }
+
+  /* ---------- экспорт карточки в файл ---------- */
+  function cardChars(d) {
+    return (d.chars || []).filter(function (r) {
+      return r && r.k && r.k.trim() && r.v && r.v.trim();
+    });
+  }
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* Единая сборка экспорта: md / txt / html. Возвращает {ext, mime, content}. */
+  function buildCardExport(d, format) {
+    var title = (d.title || "").trim() || "Карточка товара";
+    var chars = cardChars(d);
+    var price = d.price && String(d.price).trim() ? String(d.price).trim() + " руб." : "";
+    var desc = (d.desc || "").trim();
+
+    if (format === "md") {
+      var L = ["# " + title, ""];
+      if (d.brand) L.push("Бренд: " + d.brand);
+      if (d.category) L.push("Категория: " + d.category);
+      if (price) L.push("Цена: " + price);
+      L.push("", desc);
+      if (chars.length) {
+        L.push("", "Характеристики:");
+        chars.forEach(function (r) { L.push("- " + r.k.trim() + ": " + r.v.trim()); });
+      }
+      return { ext: ".md", mime: "text/markdown;charset=utf-8", content: L.join("\n") };
+    }
+
+    if (format === "txt") {
+      var T = [title, ""];
+      if (d.brand) T.push("Бренд: " + d.brand);
+      if (d.category) T.push("Категория: " + d.category);
+      if (price) T.push("Цена: " + price);
+      T.push("", desc);
+      if (chars.length) {
+        T.push("", "Характеристики:");
+        chars.forEach(function (r) { T.push(r.k.trim() + ": " + r.v.trim()); });
+      }
+      return { ext: ".txt", mime: "text/plain;charset=utf-8", content: T.join("\n") };
+    }
+
+    if (format === "html") {
+      var descHTML = desc
+        ? escHtml(desc).split(/\n{2,}/).map(function (p) {
+            return "<p>" + p.replace(/\n/g, "<br>") + "</p>";
+          }).join("\n")
+        : "";
+      var photoHTML = d.photo ? '<img class="photo" src="' + d.photo + '" alt="Фото товара">' : "";
+      var badge = d.isDemo ? '<span class="badge">Пример — демо-данные, не для публикации</span>' : "";
+      var meta = [];
+      if (d.brand) meta.push("<span>Бренд: <b>" + escHtml(d.brand) + "</b></span>");
+      if (d.category) meta.push("<span>Категория: <b>" + escHtml(d.category) + "</b></span>");
+      if (price) meta.push("<span>Цена: <b>" + escHtml(price) + "</b></span>");
+      var charRows = chars.map(function (r) {
+        return "<tr><th>" + escHtml(r.k.trim()) + "</th><td>" + escHtml(r.v.trim()) + "</td></tr>";
+      }).join("");
+      var content =
+        '<!DOCTYPE html>\n<html lang="ru">\n<head>\n<meta charset="UTF-8">\n' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+        "<title>" + escHtml(title) + "</title>\n<style>\n" +
+        "body{font-family:Georgia,'Times New Roman',serif;background:#faf8f4;color:#2b2b2b;margin:0;padding:32px}\n" +
+        ".card{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2dacb;border-radius:10px;padding:28px 32px}\n" +
+        ".badge{display:inline-block;background:#f3e6cf;color:#8a5a2b;border:1px solid #d8c9a6;border-radius:4px;padding:4px 10px;font-size:13px;letter-spacing:.04em}\n" +
+        ".photo{width:100%;max-width:420px;border-radius:8px;border:1px solid #e2dacb;display:block;margin:14px 0}\n" +
+        "h1{font-size:26px;margin:10px 0}\n.meta{color:#7a6f5d;font-size:15px;margin:6px 0 18px;display:flex;gap:18px;flex-wrap:wrap}\n" +
+        ".desc p{margin:10px 0;line-height:1.6}\n" +
+        "table{border-collapse:collapse;width:100%;margin-top:16px}\n" +
+        "th,td{border:1px solid #e2dacb;padding:8px 12px;text-align:left;font-size:15px;vertical-align:top}\n" +
+        "th{background:#f3eee2;width:40%}\n" +
+        ".footer{margin-top:22px;color:#7a6f5d;font-size:13px}\n" +
+        "</style>\n</head>\n<body>\n<article class=\"card\">\n" +
+        badge + "\n" + photoHTML + "\n" +
+        "<h1>" + escHtml(title) + "</h1>\n" +
+        (meta.length ? '<div class="meta">' + meta.join(" ") + "</div>\n" : "") +
+        (descHTML ? '<div class="desc">\n' + descHTML + "\n</div>\n" : "") +
+        (charRows ? "<table>\n" + charRows + "\n</table>\n" : "") +
+        '<p class="footer">Составлено в «Генераторе карточек товара» по фактам продавца. Проверьте описание перед публикацией.</p>\n' +
+        "</article>\n</body>\n</html>\n";
+      return { ext: ".html", mime: "text/html;charset=utf-8", content: content };
+    }
+
+    throw new Error("Неизвестный формат экспорта: " + format);
+  }
+
+  /* Честное сообщение об ошибке: что случилось и почему черновик шаблонный. */
+  function fallbackNotice(rawMsg) {
+    var s = String(rawMsg || "");
+    if (/401|403|unauthorized/i.test(s)) return "Провайдер не принял API-ключ — проверьте ключ и имя модели. Черновик остался шаблонным, данные не потеряны.";
+    if (/429|rate/i.test(s)) return "Сработал лимит запросов провайдера. Подождите немного и повторите. Черновик остался шаблонным, данные не потеряны.";
+    if (/failed to fetch|networkerror|econnrefused|refused|network/i.test(s)) return "Не удалось связаться с движком — проверьте, что он запущен, и адрес. Черновик остался шаблонным, данные не потеряны.";
+    if (/json|разобрать|парс/i.test(s)) return "Модель вернула ответ не в формате JSON — попробуйте ещё раз или смените модель. Черновик остался шаблонным, данные не потеряны.";
+    return "Не получилось получить ИИ-вариант (" + s + "). Черновик остался шаблонным, данные не потеряны.";
+  }
+
+  return {
+    buildCardPrompt: buildCardPrompt,
+    parseLLMCard: parseLLMCard,
+    validateAIConfig: validateAIConfig,
+    fallbackNotice: fallbackNotice,
+    aiNeedsNetwork: aiNeedsNetwork,
+    buildCardExport: buildCardExport,
+    buildVariantHTML: buildVariantHTML
+  };
+})();
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   ЛОГИКА ПРОТОТИПА «ГЕНЕРАТОР КАРТОЧЕК ТОВАРА»
+   Всё локально, без сети. Состояние живёт до перезагрузки страницы.
+   ============================================================ */
+
+/* ---------- состояние ---------- */
+var state = {
+  cards: [],          // завершённые карточки
+  draft: null,        // карточка в работе
+  aiVariant: null     // последний ИИ-вариант (до применения/отброса)
+};
+function newDraft(){
+  return {
+    title:"", category:"", brand:"", price:"",
+    chars:[{k:"",v:""},{k:"",v:""},{k:"",v:""}],
+    photo:null, photoIsDemo:false, isDemo:false,
+    desc:"", descEdited:false, visitedDraft:false
+  };
+}
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- тосты ---------- */
+function toast(msg, kind){
+  var t = document.createElement("div");
+  t.className = "toast" + (kind ? " " + kind : "");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(function(){ t.remove(); }, 3400);
+}
+
+/* ---------- навигация ---------- */
+var SCREENS = ["s-catalog","s-photo","s-facts","s-draft","s-check"];
+function go(id){
+  if(!state.draft && id !== "s-catalog"){
+    toast("Сначала создайте карточку", "err");
+    id = "s-catalog";
+  }
+  if(id === "s-draft") renderDraft();
+  if(id === "s-check") renderCheck();
+  SCREENS.forEach(function(s){ $(s).classList.toggle("on", s === id); });
+  var order = SCREENS.indexOf(id);
+  document.querySelectorAll("#stepper li").forEach(function(li, i){
+    li.classList.toggle("active", i === order);
+    li.classList.toggle("clickable", !!state.draft);
+  });
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-nav]");
+  if(el){ go(el.getAttribute("data-nav")); }
+});
+$("btnNew").addEventListener("click", function(){
+  state.draft = newDraft();
+  aiHideVariant();
+  aiStatus("", "");
+  renderFacts();
+  renderPhoto();
+  go("s-photo");
+  toast("Новая карточка создана. Начните с фото.");
+});
+
+/* ---------- каталог ---------- */
+function stampFor(c){
+  var issues = checkItems(c);
+  var errs = issues.filter(function(i){ return i.status === "err"; }).length;
+  return errs === 0
+    ? '<span class="stamp ready">Готово</span>'
+    : '<span class="stamp draft">Черновик</span>';
+}
+function renderCatalog(){
+  var box = $("cardsList");
+  if(state.cards.length === 0 && !state.draft){
+    box.innerHTML =
+      '<div class="empty">' +
+      '<span class="glyph">🗂</span>' +
+      '<h3>Здесь появятся ваши карточки</h3>' +
+      '<p>Пока пусто. Создайте первую карточку: фото и факты о товаре, черновик описания — и проверка перед публикацией.</p>' +
+      '<button class="btn btn-primary" data-nav="s-photo" type="button">+ Новая карточка</button>' +
+      '</div>';
+    return;
+  }
+  var html = "";
+  if(state.draft){
+    html += draftItem(state.draft, true);
+  }
+  state.cards.forEach(function(c, i){ html += draftItem(c, false, i); });
+  box.innerHTML = html;
+}
+function draftItem(c, isInWork, idx){
+  var thumb = c.photo
+    ? '<img class="card-thumb" src="' + c.photo + '" alt="">'
+    : '<span class="card-thumb">🖼</span>';
+  var name = c.title || "Без названия";
+  var meta = [c.category, c.chars.filter(function(r){return r.k&&r.v;}).length + " хар-к"].filter(Boolean).join(" · ");
+  var stamps = stampFor(c);
+  if(c.isDemo) stamps += ' <span class="stamp demo">Пример</span>';
+  var attr = isInWork ? ' data-nav="s-photo"' : ' data-open="' + idx + '"';
+  var cursor = ' style="cursor:pointer"';
+  return '<div class="card-item"' + attr + cursor + '>' + thumb +
+    '<div><h3>' + esc(name) + '</h3><div class="meta">' + esc(meta || "нет данных") + '</div></div>' +
+    '<div class="right">' + stamps + '</div></div>';
+}
+$("cardsList").addEventListener("click", function(e){
+  var open = e.target.closest("[data-open]");
+  if(open){
+    state.draft = JSON.parse(JSON.stringify(state.cards[+open.getAttribute("data-open")]));
+    renderPhoto(); renderFacts(); go("s-draft");
+  }
+});
+
+/* ---------- шаг 1: фото ---------- */
+var PHOTO_LIMIT = 5 * 1024 * 1024;
+var DEMO_PHOTO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">' +
+  '<rect width="640" height="480" fill="#EFE7D7"/>' +
+  '<rect x="16" y="16" width="608" height="448" fill="none" stroke="#B9AC8F" stroke-width="3" stroke-dasharray="14 10"/>' +
+  '<text x="320" y="215" font-family="monospace" font-size="30" fill="#B23713" text-anchor="middle" font-weight="bold">ДЕМО-ФОТО</text>' +
+  '<text x="320" y="260" font-family="monospace" font-size="18" fill="#57503F" text-anchor="middle">изображение-пример, не товар</text>' +
+  '</svg>');
+function renderPhoto(){
+  var has = !!(state.draft && state.draft.photo);
+  $("photoPreview").hidden = !has;
+  if(has) $("photoImg").src = state.draft.photo;
+  $("fileErr").classList.remove("on");
+}
+function setPhoto(dataUrl, isDemo){
+  state.draft.photo = dataUrl;
+  state.draft.photoIsDemo = isDemo;
+  renderPhoto();
+  toast(isDemo ? "Вставлено демо-фото (помечено как пример)" : "Фото добавлено", "ok");
+}
+function readFile(file){
+  if(!file) return;
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)){
+    showFieldErr("fileErr", "Это не изображение. Нужен файл JPG, PNG или WebP.");
+    return;
+  }
+  if(file.size > PHOTO_LIMIT){
+    showFieldErr("fileErr", "Файл больше 5 МБ. Сожмите фото и попробуйте снова.");
+    return;
+  }
+  var fr = new FileReader();
+  fr.onload = function(){ setPhoto(fr.result, false); };
+  fr.onerror = function(){ showFieldErr("fileErr", "Не удалось прочитать файл. Попробуйте другой."); };
+  fr.readAsDataURL(file);
+}
+var drop = $("drop");
+drop.addEventListener("click", function(){ $("fileInput").click(); });
+drop.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); }});
+$("fileInput").addEventListener("change", function(){ readFile(this.files[0]); this.value = ""; });
+["dragover","dragenter"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+});
+drop.addEventListener("drop", function(e){ readFile(e.dataTransfer.files[0]); });
+$("photoRemove").addEventListener("click", function(){
+  state.draft.photo = null; state.draft.photoIsDemo = false; renderPhoto();
+  toast("Фото убрано");
+});
+$("btnDemoPhoto").addEventListener("click", function(){ setPhoto(DEMO_PHOTO_SVG, true); });
+
+/* ---------- шаг 2: факты ---------- */
+function renderFacts(){
+  var d = state.draft; if(!d) return;
+  $("fTitle").value = d.title;
+  $("fCategory").value = d.category;
+  $("fBrand").value = d.brand;
+  $("fPrice").value = d.price;
+  var box = $("charRows");
+  box.innerHTML = "";
+  d.chars.forEach(function(row, i){ box.appendChild(charRow(row, i)); });
+  clearErrs();
+}
+function charRow(row, i){
+  var div = document.createElement("div");
+  div.className = "char-row";
+  var k = document.createElement("input"); k.type = "text"; k.className = "k";
+  k.placeholder = "Материал"; k.value = row.k; k.maxLength = 40;
+  var v = document.createElement("input"); v.type = "text"; v.className = "v";
+  v.placeholder = "Нержавеющая сталь"; v.value = row.v; v.maxLength = 80;
+  var del = document.createElement("button"); del.type = "button";
+  del.className = "del"; del.textContent = "✕"; del.title = "Удалить строку";
+  [k, v].forEach(function(inp){
+    inp.addEventListener("input", function(){
+      state.draft.chars[i][inp === k ? "k" : "v"] = inp.value;
+      inp.classList.remove("bad");
+    });
+  });
+  del.addEventListener("click", function(){
+    state.draft.chars.splice(i, 1);
+    if(state.draft.chars.length === 0) state.draft.chars.push({k:"",v:""});
+    renderFacts();
+  });
+  div.append(k, v, del);
+  return div;
+}
+$("btnAddChar").addEventListener("click", function(){
+  state.draft.chars.push({k:"",v:""});
+  var box = $("charRows");
+  box.innerHTML = "";
+  state.draft.chars.forEach(function(row, i){ box.appendChild(charRow(row, i)); });
+  box.lastChild.querySelector(".k").focus();
+});
+["fTitle","fCategory","fBrand","fPrice"].forEach(function(id){
+  $(id).addEventListener("input", function(){
+    var map = {fTitle:"title", fCategory:"category", fBrand:"brand", fPrice:"price"};
+    state.draft[map[id]] = $(id).value;
+    $(id).classList.remove("bad");
+  });
+});
+$("btnDemoFacts").addEventListener("click", function(){
+  var d = state.draft;
+  d.isDemo = true;
+  d.title = "Термокружка стальная 450 мл";
+  d.category = "Посуда и кухня";
+  d.brand = "ПРИМЕР-Бренд";
+  d.price = "1290";
+  d.chars = [
+    {k:"Материал", v:"нержавеющая сталь 18/10"},
+    {k:"Объём", v:"450 мл"},
+    {k:"Высота", v:"18 см"},
+    {k:"Вес", v:"310 г"},
+    {k:"Крышка", v:"герметичная, с блокировкой"},
+    {k:"Мытьё в посудомоечной машине", v:"допускается"}
+  ];
+  renderFacts();
+  toast("Бланк заполнен демо-данными (помечены как пример)");
+});
+
+/* ---------- валидация фактов ---------- */
+function showFieldErr(id, msg){
+  var el = $(id);
+  el.textContent = msg; el.classList.add("on");
+}
+function clearErrs(){
+  ["errTitle","errCategory","errPrice","errChars"].forEach(function(id){
+    $(id).classList.remove("on");
+  });
+  document.querySelectorAll(".bad").forEach(function(el){ el.classList.remove("bad"); });
+}
+function validateFacts(){
+  var d = state.draft, errors = 0;
+  clearErrs();
+  if(d.title.trim().length < 3){
+    showFieldErr("errTitle", "Укажите название (минимум 3 символа) — без него карточку не найдёт покупатель.");
+    $("fTitle").classList.add("bad"); errors++;
+  }
+  if(!d.category){
+    showFieldErr("errCategory", "Выберите категорию — от неё зависят разделы каталога.");
+    $("fCategory").classList.add("bad"); errors++;
+  }
+  if(d.price !== "" && (!/^\d+$/.test(d.price.trim()) || +d.price <= 0)){
+    showFieldErr("errPrice", "Цена — целое число больше нуля, или оставьте поле пустым.");
+    $("fPrice").classList.add("bad"); errors++;
+  }
+  var filled = d.chars.filter(function(r){ return r.k.trim() && r.v.trim(); });
+  var broken = d.chars.filter(function(r){ return (r.k.trim() && !r.v.trim()) || (!r.k.trim() && r.v.trim()); });
+  if(filled.length === 0){
+    showFieldErr("errChars", "Добавьте хотя бы одну заполненную характеристику — это сердце карточки.");
+    errors++;
+  }
+  if(broken.length > 0){
+    showFieldErr("errChars", "Есть характеристики с пропуском: заполните и поле, и значение (строки с «✕» можно удалить).");
+    var inputs = $("charRows").querySelectorAll(".char-row");
+    d.chars.forEach(function(r, i){
+      if((r.k.trim() && !r.v.trim()) || (!r.k.trim() && r.v.trim())){
+        var need = r.k.trim() ? ".v" : ".k";
+        if(inputs[i]) inputs[i].querySelector(need).classList.add("bad");
+      }
+    });
+    errors++;
+  }
+  return errors === 0;
+}
+$("btnFactsNext").addEventListener("click", function(){
+  if(!validateFacts()){
+    toast("В фактах есть ошибки — исправьте пункты, отмеченные красным", "err");
+    return;
+  }
+  go("s-draft");
+});
+
+/* ---------- шаг 3: черновик (шаблонный движок, НЕ ИИ) ---------- */
+function esc(s){
+  return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+  });
+}
+function filledChars(d){
+  return d.chars.filter(function(r){ return r.k.trim() && r.v.trim(); });
+}
+function generateDesc(d){
+  var facts = filledChars(d);
+  if(!d.title.trim() || facts.length === 0) return "";
+  var p = [];
+  var intro = d.title.trim();
+  if(d.brand.trim()) intro += " от бренда «" + d.brand.trim() + "»";
+  var catPhrase = d.category && d.category !== "Другое"
+    ? " для раздела «" + d.category + "»" : "";
+  p.push(intro + catPhrase + " — карточка составлена по проверенным характеристикам продавца.");
+  var lines = facts.map(function(r){
+    return r.k.trim() + " — " + r.v.trim() + ".";
+  });
+  p.push("Характеристики:\n" + lines.join("\n"));
+  p.push("Все данные выше взяты из опросного листа продавца. Перед публикацией сверьте описание с фактическим товаром.");
+  return p.join("\n\n");
+}
+function renderDraft(){
+  var d = state.draft; if(!d) return;
+  if(!d.visitedDraft){
+    d.desc = generateDesc(d);
+    d.visitedDraft = true;
+    d.descEdited = false;
+  }
+  if(!d.desc.trim()) d.desc = generateDesc(d);
+  $("fDesc").value = d.desc;
+  updateCounter();
+  var map = $("factMap");
+  var html = "";
+  filledChars(d).forEach(function(r){
+    var hit = d.desc.indexOf(r.v.trim()) !== -1;
+    html += '<span class="' + (hit ? "" : "missed") + '">' +
+      esc(r.k.trim()) + ": " + (hit ? "учтено" : "нет в тексте") + "</span>";
+  });
+  if(d.isDemo || d.photoIsDemo){ /* пометка остаётся в факте-карточке */ }
+  map.innerHTML = html || '<span>Нет заполненных характеристик</span>';
+}
+function updateCounter(){
+  var n = $("fDesc").value.length;
+  var grade = n >= 200 ? "ok" : "warn";
+  $("descCounter").innerHTML = n + " знаков " +
+    (n >= 200 ? "— достаточно для карточки" : "— рекомендуем не менее 200") +
+    ' <b class="' + grade + '">' + (n >= 200 ? "✔" : "!") + "</b>";
+}
+$("fDesc").addEventListener("input", function(){
+  state.draft.desc = this.value;
+  state.draft.descEdited = true;
+  updateCounter();
+});
+$("btnRegen").addEventListener("click", function(){
+  var fresh = generateDesc(state.draft);
+  if(!fresh){
+    toast("Сначала заполните факты — черновику не из чего собираться", "err");
+    go("s-facts"); return;
+  }
+  if(state.draft.descEdited && !confirm("Пересобрать черновик? Ваши правки текста будут заменены.")) return;
+  state.draft.desc = fresh;
+  state.draft.descEdited = false;
+  renderDraft();
+  toast("Черновик пересобран из фактов");
+});
+$("btnDraftNext").addEventListener("click", function(){
+  var d = state.draft;
+  if(d.desc.trim().length < 200){
+    toast("Описание короче 200 знаков — проверка это отметит. Можно продолжить.", "err");
+  }
+  go("s-check");
+});
+
+/* ---------- шаг 4: проверка ---------- */
+function checkItems(d){
+  var facts = filledChars(d);
+  var brokenCnt = d.chars.filter(function(r){
+    return (r.k.trim() && !r.v.trim()) || (!r.k.trim() && r.v.trim());
+  }).length;
+  var items = [];
+  items.push({
+    ok: d.title.trim().length >= 3,
+    status: d.title.trim().length >= 3 ? "ok" : "err",
+    label: "Название товара",
+    why: d.title.trim().length >= 3 ? "заполнено" : "короткое или пустое название"
+  });
+  items.push({
+    status: d.category ? "ok" : "err",
+    label: "Категория",
+    why: d.category ? d.category : "не выбрана — карточка не попадёт в раздел каталога"
+  });
+  items.push({
+    status: facts.length >= 5 ? "ok" : (facts.length >= 1 ? "warn" : "err"),
+    label: "Характеристики",
+    why: facts.length + " заполнено (рекомендуем 5–8)" + (facts.length >= 5 ? "" : " — добавьте ещё")
+  });
+  items.push({
+    status: brokenCnt === 0 ? "ok" : "err",
+    label: "Нет пропусков в характеристиках",
+    why: brokenCnt === 0 ? "все строки заполнены полностью" : "строк с пропуском: " + brokenCnt + " — заполните или удалите"
+  });
+  items.push({
+    status: d.desc.trim().length >= 200 ? "ok" : "err",
+    label: "Описание от 200 знаков",
+    why: d.desc.trim().length + " знаков"
+  });
+  items.push({
+    status: d.photo ? (d.photoIsDemo ? "warn" : "ok") : "warn",
+    label: "Фото товара",
+    why: !d.photo ? "фото нет — карточка хуже продаёт; можно опубликовать и без него"
+      : (d.photoIsDemo ? "стоит демо-фото (пример) — замените на настоящее перед публикацией" : "добавлено")
+  });
+  return items;
+}
+function renderCheck(){
+  var d = state.draft; if(!d) return;
+  var items = checkItems(d);
+  var box = $("checkList");
+  box.innerHTML = items.map(function(it){
+    var mark = it.status === "ok" ? "✓" : (it.status === "warn" ? "!" : "✕");
+    return '<li class="' + it.status + '"><span class="box">' + mark + '</span>' +
+      '<span class="txt"><b>' + it.label + "</b><span class=\"why\">" + esc(it.why) + "</span></span></li>";
+  }).join("");
+  var errs = items.filter(function(i){ return i.status === "err"; }).length;
+  var warns = items.filter(function(i){ return i.status === "warn"; }).length;
+  var v = $("verdict");
+  if(errs === 0){
+    v.className = "verdict ok";
+    v.innerHTML = '<span class="seal">✔</span>Готово к публикации' +
+      (warns ? " · замечаний: " + warns : "");
+  } else {
+    v.className = "verdict fix";
+    v.innerHTML = '<span class="seal">✕</span>Исправьте пунктов: ' + errs +
+      (warns ? " · замечаний: " + warns : "");
+  }
+}
+$("btnCopy").addEventListener("click", function(){
+  var text = state.draft.desc;
+  if(!text.trim()){ toast("Описание пустое", "err"); return; }
+  var done = function(){ toast("Описание скопировано в буфер обмена", "ok"); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+  } else { fallbackCopy(text); done(); }
+});
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta);
+  ta.select(); document.execCommand("copy"); ta.remove();
+}
+$("btnFinish").addEventListener("click", function(){
+  var items = checkItems(state.draft);
+  var errs = items.filter(function(i){ return i.status === "err"; }).length;
+  if(errs > 0){
+    toast("Публикация заблокирована: исправьте красных пунктов — " + errs, "err");
+    return;
+  }
+  state.cards.unshift(JSON.parse(JSON.stringify(state.draft)));
+  state.draft = null;
+  renderCatalog();
+  go("s-catalog");
+  toast("Карточка прошла проверку и сохранена в список (демо: до перезагрузки)", "ok");
+});
+
+/* публичное демо: ИИ-движки отключены */
+function aiHideVariant(){ /* заглушка */ }
+
+/* ---------- печать / PDF карточки ---------- */
+$("btnPrint").addEventListener("click", function(){
+  var d = state.draft; if(!d){ toast("Нет карточки для печати", "err"); return; }
+  var r = AICore.buildCardExport(d, "html");
+  var f = document.createElement("iframe");
+  f.style.position = "fixed"; f.style.right = "0"; f.style.bottom = "0";
+  f.style.width = "0"; f.style.height = "0"; f.style.border = "0";
+  document.body.appendChild(f);
+  f.onload = function(){
+    try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ toast("Браузер заблокировал печать — разрешите всплывающие окна", "err"); }
+  };
+  f.srcdoc = r.content;
+  toast("Откроется окно печати — «Сохранить как PDF» в списке принтеров");
+});
+
+/* ---------- экспорт карточки файлом (формат на выбор) ---------- */
+$("btnDownload").addEventListener("click", function(){
+  var d = state.draft; if(!d){ toast("Нет карточки для сохранения", "err"); return; }
+  var r;
+  try{ r = AICore.buildCardExport(d, $("exportFormat").value); }
+  catch(e){ toast(e.message, "err"); return; }
+  var blob = new Blob([r.content], { type: r.mime });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (d.title || "card").replace(/[<>:"/\\|?*]+/g, "").trim().replace(/\s+/g, "-") + r.ext;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+  toast("Карточка сохранена" + r.ext, "ok");
+});
+
+/* ---------- старт ---------- */
+renderCatalog();
+go("s-catalog");
+</script>
+</body>
+</html>
